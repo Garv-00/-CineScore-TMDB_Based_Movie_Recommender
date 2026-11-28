@@ -56,12 +56,14 @@ export default function App() {
   const [bursts, setBursts] = useState([]);
   const ctl = useRef(null);
   const kRef = useRef(null);
+  const typing = useRef(false);
   const filter = FINDERS.includes(step) ? step : null;
   const activeHover = hover ?? open;
 
   const search = useCallback(async (query, kk, scrollTop = false) => {
     query = query.trim();
     if (!query) return;
+    typing.current = false;
     setQ(query);
     setSuggest([]);
     ctl.current?.abort();
@@ -99,10 +101,10 @@ export default function App() {
   }, [search]);
 
   useEffect(() => {
-    if (q.trim().length < 2 || q === data?.query) return setSuggest([]);
+    if (!typing.current || q.trim().length < 2 || q === data?.query) return setSuggest([]);
     const c = new AbortController();
     const t = setTimeout(() => get(`/api/search?q=${encodeURIComponent(q)}`, c.signal)
-      .then((s) => setSuggest(Array.isArray(s) ? s : [])).catch(() => {}), 200);
+      .then((s) => { if (typing.current) setSuggest(Array.isArray(s) ? s : []); }).catch(() => {}), 200);
     return () => { clearTimeout(t); c.abort(); };
   }, [q, data?.query]);
 
@@ -146,8 +148,8 @@ export default function App() {
         <form onSubmit={(e) => { e.preventDefault(); search(q, k); }} role="search">
           <div className="combo">
             <label className="sr" htmlFor="q">Movie you liked</label>
-            <input id="q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type a movie you liked…" autoComplete="off"
-                   required aria-autocomplete="list" aria-controls="suggest" onKeyDown={(e) => e.key === "Escape" && setSuggest([])} />
+            <input id="q" value={q} onChange={(e) => { typing.current = true; setQ(e.target.value); }} placeholder="Type a movie you liked…" autoComplete="off"
+                   required aria-autocomplete="list" aria-controls="suggest" onKeyDown={(e) => { if (e.key === "Escape") { typing.current = false; setSuggest([]); } }} />
             {suggest.length > 0 && (
               <ul id="suggest" className="suggest" role="listbox">
                 {suggest.map((s, i) => (
