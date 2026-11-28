@@ -6,6 +6,19 @@ import { FINDERS, SOURCE_COLOR as COLOR, SOURCE_LABEL as LABEL } from "./sources
 
 const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+const DEFAULT_SEEDS = [
+  "Iron Man", "The Dark Knight", "Inception", "Interstellar", "Toy Story",
+  "The Matrix", "Spider-Man", "Avatar", "Jurassic Park", "Titanic",
+  "The Avengers", "Parasite", "Dune", "Finding Nemo", "The Lion King",
+  "Gladiator", "Pulp Fiction", "Forrest Gump", "The Godfather", "Frozen",
+  "Spirited Away", "Mad Max: Fury Road", "Shutter Island", "Coco",
+];
+
+function randomSeed(exclude) {
+  const pool = exclude ? DEFAULT_SEEDS.filter((t) => t !== exclude) : DEFAULT_SEEDS;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
 function Panel({ id, i, title, hint, accent, className = "", children }) {
   return (
     <section id={id} className={`panel rise ${accent ? "accent" : ""} ${className}`} style={{ "--i": i }}>
@@ -91,13 +104,13 @@ export default function App() {
     setStep(null);
     setOpen(null);
     setHover(null);
-    search("Iron Man", k);
+    search(randomSeed(data?.seed?.title), k);
     window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
-  }, [k, search]);
+  }, [k, search, data?.seed?.title]);
 
   useEffect(() => {
     get("/api/space").then(setSpace).catch(() => {});
-    search("Iron Man", 10);
+    search(randomSeed(), 10);
   }, [search]);
 
   useEffect(() => {
