@@ -13,6 +13,22 @@ venv/
 # Recommender data and models
 /recommender_system/data/
 /recommender_system/model/
+/ui/backend/data/
+/ui/backend/model/
+*.pbix
+
+# Excluded scripts, API, Docker, and Vercel files
+/notebooks/etl/
+/notebooks/offline/04_web_prototype.py
+/ui/Dockerfile
+/ui/.dockerignore
+/ui/frontend/vercel.json
+/ui/backend/main.py
+/ui/backend/test_api.py
+
+# Tooling & caches
+.ua/
+.pytest_cache/
 
 # Docs and notes not needed in the repo
 /claude.md
