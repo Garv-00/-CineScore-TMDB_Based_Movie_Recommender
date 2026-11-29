@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Constellation from "./Constellation.jsx";
 import Pipeline from "./Pipeline.jsx";
 import Network from "./Network.jsx";
@@ -45,6 +45,8 @@ function scrollTo(id) {
   document.getElementById(id)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
 }
 
+const normTitle = (s) => s.toLowerCase().replace(/-/g, " ").replace(/\s+/g, " ").trim();
+
 const get = (url, signal) => fetch(url, { signal }).then(async (r) => {
   const body = await r.json();
   if (!r.ok) throw new Error(typeof body.detail === "string" ? body.detail : "Something went wrong.");
@@ -72,6 +74,10 @@ export default function App() {
   const typing = useRef(false);
   const filter = FINDERS.includes(step) ? step : null;
   const activeHover = hover ?? open;
+  const catalogIndex = useMemo(
+    () => (space?.titles ?? []).map((title, index) => ({ index, title, norm: normTitle(title) })),
+    [space?.titles]
+  );
 
   const search = useCallback(async (query, kk, scrollTop = false) => {
     query = query.trim();
@@ -115,11 +121,30 @@ export default function App() {
 
   useEffect(() => {
     if (!typing.current || !q.trim() || q === data?.query) return setSuggest([]);
+    const nq = normTitle(q);
+    let local = [];
+    if (catalogIndex.length > 0 && nq) {
+      const exact = [], prefix = [], word = [], sub = [];
+      for (const item of catalogIndex) {
+        if (item.norm === nq) exact.push(item);
+        else if (item.norm.startsWith(nq)) prefix.push(item);
+        else if (item.norm.includes(` ${nq}`)) word.push(item);
+        else if (item.norm.includes(nq)) sub.push(item);
+      }
+      local = [...exact, ...prefix, ...word, ...sub].slice(0, 8);
+      setSuggest(local);
+      if (local.length >= 8) return;
+    }
     const c = new AbortController();
     const t = setTimeout(() => get(`/api/search?q=${encodeURIComponent(q)}`, c.signal)
-      .then((s) => { if (typing.current) setSuggest(Array.isArray(s) ? s : []); }).catch(() => {}), 200);
+      .then((s) => {
+        if (!typing.current || !Array.isArray(s)) return;
+        const seen = new Set(local.map((m) => m.index));
+        const merged = [...local, ...s.filter((m) => !seen.has(m.index))].slice(0, 8);
+        setSuggest(merged);
+      }).catch(() => {}), 150);
     return () => { clearTimeout(t); c.abort(); };
-  }, [q, data?.query]);
+  }, [q, data?.query, catalogIndex]);
 
   useEffect(() => {
     if (tag == null) return setHeat(null);
