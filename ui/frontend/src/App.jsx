@@ -114,7 +114,7 @@ export default function App() {
   }, [search]);
 
   useEffect(() => {
-    if (!typing.current || q.trim().length < 2 || q === data?.query) return setSuggest([]);
+    if (!typing.current || !q.trim() || q === data?.query) return setSuggest([]);
     const c = new AbortController();
     const t = setTimeout(() => get(`/api/search?q=${encodeURIComponent(q)}`, c.signal)
       .then((s) => { if (typing.current) setSuggest(Array.isArray(s) ? s : []); }).catch(() => {}), 200);
